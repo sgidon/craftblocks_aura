@@ -13,19 +13,38 @@ XREAL AURA（Android XR）向けの WebXR ブロッククラフトアプリで�
   - **手の甲プレビュー**: 選択中のミニブロックを右手の甲に表示
 - **PC プレビューモード**: WebXR 非対応ブラウザでもマウス・キーボードで配置／削除／4×4 パレットを確認可能
 
-## ローカル開発
+## ローカル開発・ビルド確認
+
+前提環境: **Node.js 22 推奨**
 
 ```bash
+# 依存パッケージのインストール
 npm install
+
+# 開発サーバー起動
 npm run dev
 ```
 
-ビルドおよびテスト:
+テストおよび本番ビルド（`dist/` へ出力）の確認:
 
 ```bash
+# 単体テスト実行
 npm test
+
+# 型チェック + プロダクションビルド
 npm run build
+
+# ビルド成果物（dist/）をローカルで確認
+npm run preview
 ```
+
+## GitHub Pages 公開（XREAL AURA 実機確認）
+
+WebXR（`immersive-ar` + ハンドトラッキング）は HTTPS 必須のため、実機テストは GitHub Pages での公開が便利です。
+
+1. PR を `main` ブランチへマージする
+2. GitHub リポジトリの **Settings → Pages → Build and deployment → Source** で **GitHub Actions** を選択する
+3. 自動デプロイ完了後、XREAL AURA の Chrome から `https://sgidon.github.io/craftblocks_aura/` にアクセスして動作確認する
 
 ## 開発フロー
 
