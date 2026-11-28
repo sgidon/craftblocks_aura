@@ -170,6 +170,12 @@ export class BlockCatalog {
     const cached = this.textureCache.get(url);
     if (cached) return cached;
 
+    if (typeof document === 'undefined') {
+      const placeholder = new THREE.Texture();
+      this.textureCache.set(url, placeholder);
+      return placeholder;
+    }
+
     const tex = this.textureLoader.load(url);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.NearestFilter;
