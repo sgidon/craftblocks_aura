@@ -13,12 +13,8 @@ export interface Messages {
   prevSlide: string;
   nextSlide: string;
   startAr: string;
-  startDesktopPreview: string;
   arUnsupportedHint: string;
   arSessionError: string;
-  exitPreview: string;
-  desktopControlsHint: string;
-  paletteOpenHint: string;
 }
 
 export const MESSAGES: Record<Locale, Messages> = {
@@ -46,23 +42,18 @@ export const MESSAGES: Record<Locale, Messages> = {
       },
       {
         image: './guides/slide-4.jpg',
-        title: 'ブロックを変える（手のひらパレット）',
+        title: 'ブロックを変える（左手のひらパレット）',
         description:
-          '右手のひらを自分に向けると 4×4 パレットが開きます。手を上下左右に動かして選び、ピンチで決定！選択中のブロックは右手の甲に表示されます。',
+          '左手のひらを自分に向けると 4×4 パレットが開きます。左手を上下左右に動かして選び、左手でピンチして決定！選択中のブロックは左手の甲に表示されます。',
       },
     ],
     prevSlide: '前へ',
     nextSlide: '次へ',
     startAr: 'はじめる（AR）',
-    startDesktopPreview: 'PC プレビューで試す',
     arUnsupportedHint:
-      'このブラウザは WebXR（immersive-ar）に対応していません。XREAL AURA の Chrome で開くか、PC プレビューでお試しください。',
+      'このブラウザは WebXR（immersive-ar）に対応していません。XREAL AURA の Chrome で開いてください。',
     arSessionError:
       'AR セッションを開始できませんでした。カメラ・ハンドトラッキング権限を確認してください。',
-    exitPreview: '説明画面へ戻る',
-    desktopControlsHint:
-      '左クリック: 配置 / 右クリック: 削除 / ドラッグ: 視点回転 / P: パレット開閉（矢印で選択・Enterで確定）',
-    paletteOpenHint: 'パレット表示中: 矢印キーで選択 / Enter で決定 / Esc または P でキャンセル',
   },
   en: {
     appTitle: 'CraftBlocks AURA',
@@ -88,23 +79,18 @@ export const MESSAGES: Record<Locale, Messages> = {
       },
       {
         image: './guides/slide-4.jpg',
-        title: 'Switch Blocks (Palm Palette)',
+        title: 'Switch Blocks (Left Palm Palette)',
         description:
-          'Face your right palm toward you to open the 4×4 palette. Move your hand to choose and pinch to confirm! The selected block sits on the back of your right hand.',
+          'Face your left palm toward you to open the 4×4 palette. Move your left hand to choose and pinch with your left hand to confirm! The selected block sits on the back of your left hand.',
       },
     ],
     prevSlide: 'Previous',
     nextSlide: 'Next',
     startAr: 'Start AR',
-    startDesktopPreview: 'Try Desktop Preview',
     arUnsupportedHint:
-      'WebXR (immersive-ar) is not supported in this browser. Open this URL in Chrome on XREAL AURA, or try Desktop Preview.',
+      'WebXR (immersive-ar) is not supported in this browser. Please open this URL in Chrome on XREAL AURA.',
     arSessionError:
       'Could not start the AR session. Please check camera and hand-tracking permissions.',
-    exitPreview: 'Back to Guide',
-    desktopControlsHint:
-      'Left Click: Place / Right Click: Delete / Drag: Orbit / P: Toggle Palette (Arrows + Enter)',
-    paletteOpenHint: 'Palette Open: Arrow keys to select / Enter to confirm / Esc or P to cancel',
   },
 };
 

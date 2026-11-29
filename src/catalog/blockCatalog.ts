@@ -92,6 +92,18 @@ export class BlockCatalog {
     this.colorHistory = new ColorHistoryManager(initialColors, colorSlots);
   }
 
+  /**
+   * Preload all fixed block textures into the cache so there is no lag
+   * when opening the 3D palette or placing blocks in AR.
+   */
+  preloadTextures(): void {
+    for (const def of FIXED_TEXTURE_BLOCKS) {
+      if (def.textureUrl) {
+        this.loadTexture(def.textureUrl);
+      }
+    }
+  }
+
   getSlots(): BlockDefinition[] {
     const colorDefs: BlockDefinition[] = this.colorHistory.getColors().map((hex, i) => ({
       id: `color-${i}-${hex}`,

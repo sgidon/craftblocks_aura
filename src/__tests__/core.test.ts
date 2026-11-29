@@ -135,6 +135,14 @@ describe('Hybrid PlacementSolver', () => {
     expect(hitResult?.source).toBe('hit-test');
     expect(hitResult?.coord).toEqual({ x: 2, y: 0, z: -5 });
 
+    // With hit-test floor at y = -0.01, block must be placed above the floor (y = 1, bottom at +0.05)
+    const floorResult = solvePlacement(raycaster, world, {
+      position: new THREE.Vector3(0.2, -0.01, -0.5),
+      normal: new THREE.Vector3(0, 1, 0),
+    });
+    expect(floorResult?.source).toBe('hit-test');
+    expect(floorResult?.coord).toEqual({ x: 2, y: 1, z: -5 });
+
     // Without hit-test surface, falls back to mid-air distance (0.8m -> z = -8)
     const airResult = solvePlacement(raycaster, world, null, 0.8);
     expect(airResult?.source).toBe('air');

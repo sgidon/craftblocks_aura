@@ -2,8 +2,6 @@ import { detectLocale, Locale, MESSAGES, Messages } from '../i18n/messages';
 
 export interface OnboardingCallbacks {
   onStartAr: () => Promise<void>;
-  onStartDesktopPreview: () => void;
-  onLocaleChange?: (locale: Locale) => void;
 }
 
 /**
@@ -25,7 +23,6 @@ export class OnboardingUI {
   private readonly prevBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
   private readonly startArBtn: HTMLButtonElement;
-  private readonly startPreviewBtn: HTMLButtonElement;
   private readonly statusText: HTMLElement;
   private readonly subtitleEl: HTMLElement;
   private readonly langBtn: HTMLButtonElement;
@@ -45,14 +42,23 @@ export class OnboardingUI {
     this.prevBtn = root.querySelector<HTMLButtonElement>('#btn-prev')!;
     this.nextBtn = root.querySelector<HTMLButtonElement>('#btn-next')!;
     this.startArBtn = root.querySelector<HTMLButtonElement>('#btn-start-ar')!;
-    this.startPreviewBtn = root.querySelector<HTMLButtonElement>('#btn-start-preview')!;
     this.statusText = root.querySelector<HTMLElement>('#ar-status-text')!;
     this.subtitleEl = root.querySelector<HTMLElement>('#app-subtitle')!;
     this.langBtn = root.querySelector<HTMLButtonElement>('#btn-lang-toggle')!;
     this.slideStage = root.querySelector<HTMLElement>('#guide-stage')!;
 
     this.bindEvents();
+    this.preloadSlides();
     this.render();
+  }
+
+  private preloadSlides(): void {
+    if (typeof Image === 'undefined') return;
+    for (const slide of this.getMessages().slides) {
+      const img = new Image();
+      img.src = slide.image;
+      void img.decode?.().catch(() => {});
+    }
   }
 
   getLocale(): Locale {
@@ -83,7 +89,6 @@ export class OnboardingUI {
     this.langBtn.addEventListener('click', () => {
       this.locale = this.locale === 'ja' ? 'en' : 'ja';
       this.render();
-      this.callbacks.onLocaleChange?.(this.locale);
     });
 
     this.startArBtn.addEventListener('click', async () => {
@@ -97,10 +102,6 @@ export class OnboardingUI {
       } finally {
         this.startArBtn.disabled = false;
       }
-    });
-
-    this.startPreviewBtn.addEventListener('click', () => {
-      this.callbacks.onStartDesktopPreview();
     });
 
     // Touch swipe support on the slide stage
@@ -141,7 +142,6 @@ export class OnboardingUI {
     this.prevBtn.setAttribute('aria-label', msg.prevSlide);
     this.nextBtn.setAttribute('aria-label', msg.nextSlide);
     this.startArBtn.textContent = msg.startAr;
-    this.startPreviewBtn.textContent = msg.startDesktopPreview;
     this.langBtn.textContent = this.locale === 'ja' ? 'EN' : '日本語';
     this.renderSlide();
     this.renderStatus();

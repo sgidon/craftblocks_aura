@@ -77,8 +77,13 @@ export function solvePlacement(
     tempOffsetPos
       .copy(hitTestSurface.position)
       .addScaledVector(hitTestSurface.normal, world.blockSize * 0.5);
+    const coord = worldToGrid(tempOffsetPos, world.blockSize);
+    // Ensure blocks on upward-facing surfaces (floor, table) never sink below the surface
+    if (hitTestSurface.normal.y > 0.5) {
+      coord.y = Math.ceil(tempOffsetPos.y / world.blockSize - 1e-6) || 0;
+    }
     return {
-      coord: worldToGrid(tempOffsetPos, world.blockSize),
+      coord,
       source: 'hit-test',
       hitPoint: hitTestSurface.position.clone(),
     };

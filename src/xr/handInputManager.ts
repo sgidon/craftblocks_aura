@@ -25,6 +25,7 @@ export interface HandInputCallbacks {
 const PINCH_START_DISTANCE = 0.022; // 2.2 cm
 const PINCH_END_DISTANCE = 0.036;   // 3.6 cm
 const PINCH_DEBOUNCE_MS = 180;
+const DEFAULT_RAY_LENGTH = 0.22; // Short 22cm pointer ray to minimize visual parallax mismatch
 
 const LOCAL_PALM_NORMAL = new THREE.Vector3(0, -1, 0);
 const LOCAL_BACK_NORMAL = new THREE.Vector3(0, 1, 0);
@@ -215,13 +216,13 @@ export class HandInputManager {
       this.rightRayLine,
       this.right,
       options.showRightRay,
-      options.rightRayLength ?? 1.2,
+      options.rightRayLength ?? DEFAULT_RAY_LENGTH,
     );
     this.updateRayVisual(
       this.leftRayLine,
       this.left,
       options.showLeftRay,
-      options.leftRayLength ?? 1.2,
+      options.leftRayLength ?? DEFAULT_RAY_LENGTH,
     );
   }
 

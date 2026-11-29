@@ -260,46 +260,6 @@ body {
   min-height: 1.2em;
 }
 
-/* Desktop Preview HUD */
-.desktop-hud {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  right: 16px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
-}
-
-.desktop-hud-hint {
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-  backdrop-filter: blur(8px);
-}
-
-.desktop-hud-exit {
-  pointer-events: auto;
-  border: 1px solid var(--card-border);
-  background: rgba(15, 23, 42, 0.84);
-  color: var(--text-primary);
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.desktop-hud-exit:hover {
-  border-color: var(--accent);
-}
-
 @media (max-width: 600px) {
   .onboarding-card {
     padding: 16px;

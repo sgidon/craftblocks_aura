@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { BlockCatalog } from '../catalog/blockCatalog';
-import { DesktopControls } from '../debug/desktopControls';
 import { BlockWorld } from '../world/blockWorld';
 import { HitTestSurface, solveDeleteTarget, solvePlacement } from '../world/placementSolver';
 import { BlockPalette3D } from './blockPalette3D';
@@ -8,17 +7,15 @@ import { HandBackPreview } from './handBackPreview';
 import { HandInputManager, HandSide } from './handInputManager';
 
 export interface XRAppCallbacks {
-  onSessionStart?: (mode: 'ar' | 'desktop') => void;
+  onSessionStart?: () => void;
   onSessionEnd?: () => void;
-  onPaletteToggle?: (isOpen: boolean) => void;
 }
 
 const LOCAL_UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Main Three.js + WebXR application controller.
- * Supports both XREAL AURA WebXR immersive-ar (hand tracking + hit-test)
- * and a Desktop Preview fallback mode.
+ * Supports XREAL AURA WebXR immersive-ar (hand tracking + hit-test).
  */
 export class XRApp {
   private readonly renderer: THREE.WebGLRenderer;
@@ -29,16 +26,15 @@ export class XRApp {
   private readonly handInput: HandInputManager;
   private readonly palette: BlockPalette3D;
   private readonly handBackPreview: HandBackPreview;
-  private readonly desktopControls: DesktopControls;
-  private readonly desktopGridHelper: THREE.GridHelper;
 
   private readonly rightRaycaster = new THREE.Raycaster();
   private readonly leftRaycaster = new THREE.Raycaster();
 
-  private mode: 'idle' | 'ar' | 'desktop' = 'idle';
+  private mode: 'idle' | 'ar' = 'idle';
   private activeSession: XRSession | null = null;
   private hitTestSource: XRHitTestSource | null = null;
-  private hitTestRequested = false;
+  private hitTestInputSource: XRInputSource | null = null;
+  private hitTestPendingFor: XRInputSource | null = null;
 
   private readonly tempHitPos = new THREE.Vector3();
   private readonly tempHitQuat = new THREE.Quaternion();
@@ -72,6 +68,7 @@ export class XRApp {
     this.scene.add(dirLight);
 
     this.catalog = new BlockCatalog();
+    this.catalog.preloadTextures();
     this.world = new BlockWorld(this.catalog);
     this.scene.add(this.world.group);
 
@@ -85,20 +82,6 @@ export class XRApp {
       onPinchStart: (side) => this.handlePinch(side),
     });
     this.scene.add(this.handInput.group);
-
-    // Floor reference grid shown only in Desktop Preview mode
-    this.desktopGridHelper = new THREE.GridHelper(2.4, 24, 0x38bdf8, 0x334155);
-    this.desktopGridHelper.position.y = -0.05;
-    this.desktopGridHelper.visible = false;
-    this.scene.add(this.desktopGridHelper);
-
-    this.desktopControls = new DesktopControls(
-      this.camera,
-      this.renderer.domElement,
-      this.world,
-      this.palette,
-      { onPaletteToggle: callbacks.onPaletteToggle },
-    );
 
     window.addEventListener('resize', this.handleResize);
   }
@@ -125,32 +108,16 @@ export class XRApp {
     this.activeSession = session;
     this.mode = 'ar';
     this.hitTestSource = null;
-    this.hitTestRequested = false;
-    this.desktopGridHelper.visible = false;
+    this.hitTestInputSource = null;
+    this.hitTestPendingFor = null;
     this.scene.background = null;
-    this.desktopControls.disable();
 
     session.addEventListener('end', this.handleSessionEnd);
     this.handInput.attachSession(session);
 
     await this.renderer.xr.setSession(session);
     this.renderer.setAnimationLoop(this.renderLoop);
-    this.callbacks.onSessionStart?.('ar');
-  }
-
-  startDesktopPreview(): void {
-    this.mode = 'desktop';
-    this.scene.background = new THREE.Color(0x0f172a);
-    this.desktopGridHelper.visible = true;
-    this.desktopControls.enable();
-
-    // Seed a starter block if empty so users can immediately test adjacent placement & deletion
-    if (this.world.getBlockCount() === 0) {
-      this.world.placeBlock({ x: 0, y: 0, z: 0 });
-    }
-
-    this.renderer.setAnimationLoop(this.renderLoop);
-    this.callbacks.onSessionStart?.('desktop');
+    this.callbacks.onSessionStart?.();
   }
 
   stop(): void {
@@ -173,9 +140,9 @@ export class XRApp {
     }
     this.hitTestSource?.cancel();
     this.hitTestSource = null;
-    this.hitTestRequested = false;
+    this.hitTestInputSource = null;
+    this.hitTestPendingFor = null;
     this.handInput.detachSession();
-    this.desktopControls.disable();
     this.palette.close();
     this.world.setPlacementPreview(null);
     this.world.setDeleteTarget(null);
@@ -187,7 +154,7 @@ export class XRApp {
   private handlePinch(side: HandSide): void {
     if (this.mode !== 'ar') return;
 
-    if (side === 'right') {
+    if (side === 'left') {
       if (this.palette.getIsOpen()) {
         this.palette.confirmSelection();
         return;
@@ -195,24 +162,22 @@ export class XRApp {
       if (this.palette.isInCooldown()) {
         return;
       }
+      this.world.deleteBlock();
+      return;
+    }
+
+    if (side === 'right') {
+      if (this.palette.getIsOpen()) return;
       const coord = this.world.getPlacementPreviewCoord();
       if (coord) {
         this.world.placeBlock(coord);
       }
-      return;
-    }
-
-    if (side === 'left') {
-      if (this.palette.getIsOpen()) return;
-      this.world.deleteBlock();
     }
   }
 
   private readonly renderLoop = (_time: number, frame?: XRFrame): void => {
     if (this.mode === 'ar' && frame) {
       this.updateArFrame(frame);
-    } else if (this.mode === 'desktop') {
-      this.desktopControls.update();
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -222,11 +187,8 @@ export class XRApp {
     const refSpace = this.renderer.xr.getReferenceSpace();
     if (!refSpace) return;
 
-    // Request viewer hit-test source lazily once session starts
-    if (!this.hitTestRequested && this.activeSession) {
-      this.hitTestRequested = true;
-      void this.initHitTestSource(this.activeSession);
-    }
+    // Ensure hit-test source tracks the right hand's targetRaySpace (not viewer gaze)
+    this.syncRightHandHitTestSource(frame);
 
     const paletteOpen = this.palette.getIsOpen();
 
@@ -236,11 +198,11 @@ export class XRApp {
       showLeftRay: !paletteOpen,
     });
 
-    // Update 4x4 spatial palette state from right palm
-    this.palette.updateFromHand(this.handInput.right, this.camera);
+    // Update 4x4 spatial palette state from left palm (avoids OS right-hand system gesture)
+    this.palette.updateFromHand(this.handInput.left, this.camera);
 
-    // Update mini block on the back of the right hand
-    this.handBackPreview.update(this.handInput.right, !this.palette.getIsOpen());
+    // Update mini block on the back of the left hand
+    this.handBackPreview.update(this.handInput.left, !this.palette.getIsOpen());
 
     if (this.palette.getIsOpen()) {
       this.world.setPlacementPreview(null);
@@ -274,13 +236,53 @@ export class XRApp {
     }
   }
 
-  private async initHitTestSource(session: XRSession): Promise<void> {
+  private syncRightHandHitTestSource(frame: XRFrame): void {
+    const session = this.activeSession;
+    if (!session || !session.requestHitTestSource) return;
+
+    let rightSource: XRInputSource | null = null;
+    for (const source of frame.session.inputSources) {
+      if (source.handedness === 'right') {
+        rightSource = source;
+        break;
+      }
+    }
+
+    if (!rightSource) {
+      return;
+    }
+
+    if (this.hitTestInputSource === rightSource || this.hitTestPendingFor === rightSource) {
+      return;
+    }
+
+    this.hitTestSource?.cancel();
+    this.hitTestSource = null;
+    this.hitTestInputSource = null;
+    this.hitTestPendingFor = rightSource;
+
+    void this.initRightHandHitTestSource(session, rightSource);
+  }
+
+  private async initRightHandHitTestSource(
+    session: XRSession,
+    rightSource: XRInputSource,
+  ): Promise<void> {
     try {
       if (!session.requestHitTestSource) return;
-      const viewerSpace = await session.requestReferenceSpace('viewer');
-      this.hitTestSource = (await session.requestHitTestSource({ space: viewerSpace })) ?? null;
+      const source = await session.requestHitTestSource({ space: rightSource.targetRaySpace });
+      if (this.activeSession !== session || this.hitTestPendingFor !== rightSource) {
+        source?.cancel();
+        return;
+      }
+      this.hitTestSource = source ?? null;
+      this.hitTestInputSource = rightSource;
+      this.hitTestPendingFor = null;
     } catch {
-      // Hit-test not supported on this device/browser; mid-air fallback handles placement
+      // Hit-test for targetRaySpace not supported; mid-air fallback handles placement
+      if (this.hitTestPendingFor === rightSource) {
+        this.hitTestPendingFor = null;
+      }
       this.hitTestSource = null;
     }
   }
@@ -322,7 +324,6 @@ export class XRApp {
     this.palette.dispose();
     this.handBackPreview.dispose();
     this.world.dispose();
-    this.desktopControls.dispose();
     this.renderer.dispose();
   }
 }
