@@ -1,3 +1,4 @@
+import { trackEvent } from '../analytics/gtm';
 import { detectLocale, Locale, MESSAGES, Messages } from '../i18n/messages';
 
 export interface OnboardingCallbacks {
@@ -94,10 +95,13 @@ export class OnboardingUI {
     this.startArBtn.addEventListener('click', async () => {
       this.statusText.textContent = '';
       this.startArBtn.disabled = true;
+      trackEvent('ar_start_click', { locale: this.locale });
       try {
         await this.callbacks.onStartAr();
+        trackEvent('ar_session_start', { locale: this.locale });
       } catch (err) {
         console.error('Failed to start AR session:', err);
+        trackEvent('ar_session_error', { locale: this.locale });
         this.statusText.textContent = this.getMessages().arSessionError;
       } finally {
         this.startArBtn.disabled = false;

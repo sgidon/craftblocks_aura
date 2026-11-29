@@ -5,6 +5,7 @@ import {
   ColorHistoryManager,
   PALETTE_SIZE,
 } from '../catalog/blockCatalog';
+import { trackEvent } from '../analytics/gtm';
 import { detectLocale } from '../i18n/messages';
 import {
   BLOCK_SIZE,
@@ -147,5 +148,22 @@ describe('Hybrid PlacementSolver', () => {
     const airResult = solvePlacement(raycaster, world, null, 0.8);
     expect(airResult?.source).toBe('air');
     expect(airResult?.coord).toEqual({ x: 0, y: 0, z: -8 });
+  });
+});
+
+describe('GTM analytics helper', () => {
+  it('safely no-ops when window is undefined and pushes to dataLayer when defined', () => {
+    expect(() => trackEvent('ar_start_click', { locale: 'ja' })).not.toThrow();
+
+    const dataLayer: Array<Record<string, unknown>> = [];
+    (globalThis as unknown as { window?: { dataLayer?: Array<Record<string, unknown>> } }).window = {
+      dataLayer,
+    };
+    try {
+      trackEvent('ar_start_click', { locale: 'ja' });
+      expect(dataLayer).toEqual([{ event: 'ar_start_click', locale: 'ja' }]);
+    } finally {
+      delete (globalThis as unknown as { window?: unknown }).window;
+    }
   });
 });
