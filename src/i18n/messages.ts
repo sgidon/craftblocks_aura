@@ -15,6 +15,7 @@ export interface Messages {
   startAr: string;
   arUnsupportedHint: string;
   arSessionError: string;
+  installApp: string;
 }
 
 export const MESSAGES: Record<Locale, Messages> = {
@@ -54,6 +55,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       'このブラウザは WebXR（immersive-ar）に対応していません。XREAL AURA の Chrome で開いてください。',
     arSessionError:
       'AR セッションを開始できませんでした。カメラ・ハンドトラッキング権限を確認してください。',
+    installApp: 'インストール',
   },
   en: {
     appTitle: 'CraftBlocks AURA',
@@ -91,6 +93,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       'WebXR (immersive-ar) is not supported in this browser. Please open this URL in Chrome on XREAL AURA.',
     arSessionError:
       'Could not start the AR session. Please check camera and hand-tracking permissions.',
+    installApp: 'Install',
   },
 };
 
