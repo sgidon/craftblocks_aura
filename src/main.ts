@@ -1,6 +1,9 @@
 import './styles/main.css';
+import { initPwa } from './pwa/registerSw';
 import { OnboardingUI } from './ui/onboarding';
 import { XRApp } from './xr/xrApp';
+
+const pwa = initPwa();
 
 const canvasContainer = document.getElementById('xr-canvas-container')!;
 const onboardingEl = document.getElementById('onboarding')!;
@@ -20,6 +23,13 @@ onboarding = new OnboardingUI(onboardingEl, {
   onStartAr: async () => {
     await app.startArSession();
   },
+  onInstallApp: async () => {
+    await pwa.promptInstall();
+  },
+});
+
+pwa.onAvailabilityChange((available) => {
+  onboarding.setInstallAvailable(available);
 });
 
 // Check WebXR immersive-ar availability on load

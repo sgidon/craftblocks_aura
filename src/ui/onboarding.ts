@@ -3,6 +3,7 @@ import { detectLocale, Locale, MESSAGES, Messages } from '../i18n/messages';
 
 export interface OnboardingCallbacks {
   onStartAr: () => Promise<void>;
+  onInstallApp?: () => Promise<void>;
 }
 
 /**
@@ -27,6 +28,7 @@ export class OnboardingUI {
   private readonly statusText: HTMLElement;
   private readonly subtitleEl: HTMLElement;
   private readonly langBtn: HTMLButtonElement;
+  private readonly installBtn: HTMLButtonElement;
   private readonly slideStage: HTMLElement;
 
   constructor(
@@ -46,6 +48,7 @@ export class OnboardingUI {
     this.statusText = root.querySelector<HTMLElement>('#ar-status-text')!;
     this.subtitleEl = root.querySelector<HTMLElement>('#app-subtitle')!;
     this.langBtn = root.querySelector<HTMLButtonElement>('#btn-lang-toggle')!;
+    this.installBtn = root.querySelector<HTMLButtonElement>('#btn-install-app')!;
     this.slideStage = root.querySelector<HTMLElement>('#guide-stage')!;
 
     this.bindEvents();
@@ -75,6 +78,10 @@ export class OnboardingUI {
     this.renderStatus();
   }
 
+  setInstallAvailable(available: boolean): void {
+    this.installBtn.classList.toggle('hidden', !available);
+  }
+
   show(): void {
     this.root.classList.remove('hidden');
   }
@@ -90,6 +97,11 @@ export class OnboardingUI {
     this.langBtn.addEventListener('click', () => {
       this.locale = this.locale === 'ja' ? 'en' : 'ja';
       this.render();
+    });
+
+    this.installBtn.addEventListener('click', async () => {
+      trackEvent('pwa_install_click', { locale: this.locale });
+      await this.callbacks.onInstallApp?.();
     });
 
     this.startArBtn.addEventListener('click', async () => {
@@ -147,6 +159,7 @@ export class OnboardingUI {
     this.nextBtn.setAttribute('aria-label', msg.nextSlide);
     this.startArBtn.textContent = msg.startAr;
     this.langBtn.textContent = this.locale === 'ja' ? 'EN' : '日本語';
+    this.installBtn.textContent = msg.installApp;
     this.renderSlide();
     this.renderStatus();
   }

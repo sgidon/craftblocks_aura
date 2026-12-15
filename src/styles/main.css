@@ -85,6 +85,29 @@ body {
   margin-top: 2px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.install-btn {
+  border: 1px solid var(--accent);
+  background: rgba(14, 165, 233, 0.18);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.install-btn:hover {
+  background: rgba(14, 165, 233, 0.34);
+  transform: translateY(-1px);
+}
+
 .lang-toggle {
   border: 1px solid var(--card-border);
   background: rgba(255, 255, 255, 0.06);
